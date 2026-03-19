@@ -1,0 +1,8 @@
+server:
+  host: 192.168.6.50
+  port: 8888
+protocol: knightx100
+devices:
+  - port: COM5
+    baud: 115200
+    imei: "869487060477873"
