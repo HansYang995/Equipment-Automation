@@ -1,15 +1,31 @@
+from __future__ import annotations
+
+import logging
 import threading
+from pathlib import Path
+
 import yaml
+
 from server.tcp_server import start_tcp_server
-from web.app import socketio, app
-from tests.test_suite import run_all_tests
+from web.app import app, ensure_background_thread, socketio
+
+CONFIG_PATH = Path(__file__).with_name('config.yaml')
+
+
+def load_config() -> dict:
+    with CONFIG_PATH.open(encoding='utf-8') as config_file:
+        return yaml.safe_load(config_file)
+
 
 if __name__ == '__main__':
-    with open('config.yaml') as f:
-        cfg = yaml.safe_load(f)
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s - %(message)s')
+    cfg = load_config()
 
-    # 启动服务器（后台线程）
-    threading.Thread(target=start_tcp_server, args=(cfg['server']['host'], cfg['server']['port']), daemon=True).start()
+    threading.Thread(
+        target=start_tcp_server,
+        args=(cfg['server']['host'], cfg['server']['port']),
+        daemon=True,
+    ).start()
 
-    # 启动Web界面
+    ensure_background_thread()
     socketio.run(app, host='0.0.0.0', port=5000)
