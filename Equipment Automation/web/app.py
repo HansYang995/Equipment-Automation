@@ -1,20 +1,29 @@
-# web/app.py
+from __future__ import annotations
+
 from flask import Flask, render_template
 from flask_socketio import SocketIO
+
 from utils.storage import device_data
-import threading
 
 app = Flask(__name__)
-socketio = SocketIO(app, async_mode='eventlet')
+socketio = SocketIO(app, async_mode='threading')
+_background_started = False
+
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
-def background_thread():
+
+def background_thread() -> None:
     while True:
-        socketio.emit('update', list(device_data.values()))
+        socketio.emit('update', device_data.snapshot())
         socketio.sleep(1)
 
-threading.Thread(target=background_thread, daemon=True).start()
-socketio.run(app, host='0.0.0.0', port=5000)
+
+def ensure_background_thread() -> None:
+    global _background_started
+    if _background_started:
+        return
+    socketio.start_background_task(background_thread)
+    _background_started = True
